@@ -2,6 +2,13 @@
 #include <iostream>
 #include <system_error>
 #include <fstream>
+#include <cstdlib>
+#include <string>
+
+#ifdef _WIN32
+    #include <windows.h>
+    #include <shellapi.h>
+#endif
 
 namespace fs = std::filesystem;
 
@@ -18,16 +25,15 @@ bool this_is_a_git_repo() {
                 is_git_repo = true;
             } else {
                 std::cout << "Git config file does not exist." << std::endl;
+                ec = std::make_error_code(std::errc::no_such_file_or_directory);
             }
         } else {
             std::cout << ".git in this folder is not a directory." << std::endl;
+            ec = std::make_error_code(std::errc::not_a_directory);
         }
     } else {
         std::cout << ".git-directory does not exist. This seems not to be a git repository!" << std::endl;
-    }
-
-    if (ec) {
-        std::cerr << "Error checking path: " << ec.message() << std::endl;
+        ec = std::make_error_code(std::errc::no_such_file_or_directory);
     }
 
     return is_git_repo;
@@ -59,19 +65,41 @@ std::string extract_git_url_from_config() {
         file.close();
     } else {
         std::cerr << "Failed to open Git config file." << std::endl;
+        ec = std::make_error_code(std::errc::io_error);
     }
 
     return url;
 }
 
-void open_git_repo_in_web() {
-    
+void open_git_repo_in_web(const std::string& repo_url) {
+    std::cout << "Opening URL in the web..." << std::endl;
+
+#ifdef _WIN32
+    // Windows API (Recommended over system("start ..."))
+    ShellExecuteA(NULL, "open", repo_url.c_str(), NULL, NULL, SW_SHOWNORMAL);
+#elif __APPLE__
+    // macOS command
+    std::cout << "Note: using chrome on MacOS." << std::endl;
+    //std::string command = "open \"" + repo_url + "\"";
+    // Forces Google Chrome on macOS
+    std::string command = "open -a \"Google Chrome\" \"" + repo_url + "\"";
+    std::system(command.c_str());
+#elif __linux__
+    // Linux XDG standard command
+    std::string command = "xdg-open \"" + repo_url + "\"";
+    std::system(command.c_str());
+#endif
 }
 
 int main() {
     if (this_is_a_git_repo()) {
         std::string url = extract_git_url_from_config();
-        std::cout << "URL: " << url << std::endl;
+        open_git_repo_in_web(url);
+    }
+
+    if (ec) {
+        std::cerr << "Error: " << ec.message() << std::endl;
+        return 1;
     }
 
     return 0;
