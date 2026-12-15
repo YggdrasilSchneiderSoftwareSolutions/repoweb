@@ -43,7 +43,6 @@ std::string extract_git_url_from_config() {
     std::string key_url = "url = ";
     size_t key_url_length = key_url.length();
     std::string git_suffix = ".git";
-    size_t git_suffix_length = git_suffix.length();
 
     std::string url = "";
 
@@ -53,13 +52,14 @@ std::string extract_git_url_from_config() {
         while (std::getline(file, line)) {
             size_t pos_url = line.find(key_url);
             if (pos_url != std::string::npos) {
-                std::cout << "Found URL: " << line.substr(pos_url + key_url_length) << std::endl;
+                url = line.substr(pos_url + key_url_length);
+                std::cout << "Found URL: " << url << std::endl;
                 
-                size_t pos_git_suffix = line.find(git_suffix);
+                size_t pos_git_suffix = url.find(git_suffix);
                 if (pos_git_suffix != std::string::npos) {
-                    url = line.substr(pos_url + key_url_length, line.length() - key_url_length - git_suffix_length - 1);
-                    std::cout << "Extracted URL: " << url << std::endl;
+                    url = url.substr(0, pos_git_suffix);
                 }
+                std::cout << "Extracted URL: " << url << std::endl;
             }
         }
         file.close();
